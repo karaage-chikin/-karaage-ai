@@ -62,7 +62,7 @@ Open the frontend through a local static server (for example, `python -m http.se
 - This is a character-level prototype, not a capable conversational AI yet.
 - The starter corpus is too small for useful conversation; model quality depends heavily on the quality and quantity of training data.
 - The browser UI and Python API need end-to-end testing on your computer.
-- Image generation is the primary goal, but the image model and generation backend are not implemented yet.
+- The original image model and inference API are implemented as an experimental 32×32 unconditional generator; a trained checkpoint and hosted API are still required for live generation.
 - The model runs only while your computer and local server are running. A GitHub Pages site alone cannot run a neural network backend.
 
 ## Roadmap
@@ -70,7 +70,7 @@ Open the frontend through a local static server (for example, `python -m http.se
 1. Test the small text model and improve the data pipeline.
 2. Improve tokenization, model architecture, evaluation, and dialogue training.
 3. Add local conversation memory and retrieval over user-approved documents.
-4. Develop an image-generation model from random initialization (primary milestone; not implemented yet).
+4. Train and improve the original image-generation model from random initialization; add text conditioning only after building a suitable licensed dataset.
 5. Consider private remote hosting only after the hardware and ongoing costs are understood.
 
 ## Learning references
