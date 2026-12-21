@@ -23,7 +23,7 @@ def read_corpus(path: Path) -> str:
     for file in files:
         chunks.append(file.read_text(encoding="utf-8"))
     text = "\n".join(chunks).strip()
-    if len(text) < 1000:
+    if len(text) < 300:
         raise ValueError(
             "学習テキストが少なすぎます。ai_core/data/ にUTF-8の.txtを追加してください（まずは数万文字以上を目安に）。"
         )
@@ -41,12 +41,12 @@ def get_batch(data, batch_size, block_size, device):
 def main():
     parser = argparse.ArgumentParser(description="Train KaraageGPT from scratch")
     parser.add_argument("--data", type=Path, default=DATA_DIR)
-    parser.add_argument("--steps", type=int, default=1500)
-    parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--block-size", type=int, default=128)
-    parser.add_argument("--width", type=int, default=128)
-    parser.add_argument("--layers", type=int, default=4)
-    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--steps", type=int, default=300)
+    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--block-size", type=int, default=64)
+    parser.add_argument("--width", type=int, default=64)
+    parser.add_argument("--layers", type=int, default=2)
+    parser.add_argument("--heads", type=int, default=2)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
