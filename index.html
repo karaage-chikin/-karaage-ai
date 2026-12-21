@@ -39,20 +39,20 @@
           </div>
           <form id="imageForm" class="image-panel">
             <label for="imagePrompt">生成したい画像の説明</label>
-            <textarea id="imagePrompt" rows="4" maxlength="1800" placeholder="例：夕暮れの海辺に立つ小さなロボット、柔らかな光、細密なデジタルイラスト…" disabled></textarea>
+            <textarea id="imagePrompt" rows="2" maxlength="1800" placeholder="現在の実験モデルは文章プロンプトに対応していません。" disabled></textarea>
             <div class="image-form-bottom">
-              <span id="promptCount">0 / 1800</span>
-              <button class="primary-button" type="submit" id="generateBtn" disabled>✦ 画像生成モデル準備中</button>
+              <span id="promptCount">32×32・プロンプト非対応</span>
+              <button class="primary-button" type="submit" id="generateBtn">✦ ランダム画像を生成</button>
             </div>
           </form>
           <div class="image-result" id="imageResult">
             <div class="empty-art">
               <div class="empty-art-icon">▧</div>
-              <strong>画像生成モデルはまだ未実装です</strong>
-              <span>現在は、モデルの設計・学習環境を準備する段階です。</span>
+              <strong id="resultTitle">画像生成エンジンに接続してください</strong>
+              <span id="resultDescription">モデルを学習してAPIを起動すると、ここに生成画像が表示されます。</span>
             </div>
           </div>
-          <p class="privacy-note">この画面は画像生成AIの開発用UIです。現時点では画像生成APIや学習済み画像モデルには接続していません。</p>
+          <p class="privacy-note">現モデルはCIFAR-10で学習する32×32の無条件生成実験です。入力した文章の内容を画像に反映する機能はまだありません。</p>
         </div>
       </section>
 
@@ -64,15 +64,27 @@
             <p>画像生成モデルの設計・学習を進めるための入口です。</p>
           </div>
           <div class="settings-card">
-            <h2>開発状況</h2>
-            <p>画像生成モデル：未実装</p>
-            <p>学習データの自動取得：未実装</p>
-            <p>学習・チェックポイント保存：未実装</p>
+            <h2>画像生成エンジン接続</h2>
+            <p>学習済みモデルを読み込んだPython APIのURLと接続キーを設定します。キーはこのブラウザー内にのみ保存されます。</p>
+            <label for="apiUrl">API URL</label>
+            <input id="apiUrl" type="url" placeholder="例：https://your-private-engine.example.com">
+            <label for="apiKey">接続キー</label>
+            <input id="apiKey" type="password" autocomplete="off" placeholder="KARAAGE_LOCAL_KEY">
+            <div class="settings-actions">
+              <button class="primary-button" id="saveApiBtn" type="button">設定を保存</button>
+              <button class="secondary-button" id="testApiBtn" type="button">接続テスト</button>
+              <span id="apiStatus" role="status">未接続</span>
+            </div>
           </div>
           <div class="settings-card">
-            <h2>iPadから学習環境を開く</h2>
-            <p>Google Colabで学習ノートブックを開けます。現在のノートブックは文章モデル用で、画像モデルの学習にはまだ対応していません。</p>
-            <a class="primary-button" href="https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Training.ipynb" target="_blank" rel="noopener">文章モデル用ノートブックを開く</a>
+            <h2>画像モデルの学習</h2>
+            <p>ランダム初期化のTinyDenoiserをCIFAR-10で学習します。GPUではMixed Precision・TF32・高速データ読み込みを使用し、途中経過をチェックポイントに保存します。</p>
+            <a class="primary-button" href="https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Image_Training.ipynb" target="_blank" rel="noopener">画像モデル学習ノートブックを開く</a>
+            <p class="small-note">学習後は image_model/checkpoints/karaage-ddpm.pt をAPIサーバーの同じパスに配置します。Colabの一時環境は常時サーバーにはなりません。</p>
+          </div>
+          <div class="settings-card">
+            <h2>モデル仕様と制限</h2>
+            <p>32×32 RGB・無条件DDPM/DDIM。文章プロンプト、画像編集、高解像度生成には未対応です。学習はゼロから行い、既成の画像生成モデルの重みは使いません。</p>
           </div>
           <div class="settings-card">
             <h2>開発方針</h2>
