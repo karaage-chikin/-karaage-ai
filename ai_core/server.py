@@ -3,6 +3,7 @@ import base64
 import io
 import os
 import hmac
+import urllib.request
 from pathlib import Path
 
 import torch
@@ -54,6 +55,16 @@ def startup():
     if chat_checkpoint.exists():
         CHAT_MODEL, TOKENIZER, CHAT_DEVICE = load_model()
     image_checkpoint = Path(__file__).resolve().parents[1] / "image_model" / "checkpoints" / "karaage-ddpm.pt"
+    checkpoint_url = os.getenv("KARAAGE_CHECKPOINT_URL", "").strip()
+    if checkpoint_url and not image_checkpoint.exists():
+        try:
+            image_checkpoint.parent.mkdir(parents=True, exist_ok=True)
+            request = urllib.request.Request(checkpoint_url, headers={"User-Agent": "KaraageAI/1.0"})
+            with urllib.request.urlopen(request, timeout=180) as response, image_checkpoint.open("wb") as target:
+                target.write(response.read())
+            print("Downloaded image checkpoint from configured URL")
+        except Exception as error:
+            print("Image checkpoint download failed:", str(error))
     if image_checkpoint.exists():
         IMAGE_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
         saved = torch.load(image_checkpoint, map_location=IMAGE_DEVICE, weights_only=False)
