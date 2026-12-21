@@ -63,7 +63,7 @@
 
       <section class="view" id="imageView">
         <div class="tool-page">
-          <div class="page-heading"><p class="eyebrow">CREATIVE STUDIO</p><h1>画像を、<em>創造する。</em></h1><p>言葉でイメージを伝えると、AIがオリジナル画像を生成します。</p></div>
+          <div class="page-heading"><p class="eyebrow">CREATIVE STUDIO</p><h1>画像を、<em>創造する。</em></h1><p>独自の画像生成モデルは、文章モデルの次の開発段階で一から実装します。</p></div>
           <form id="imageForm" class="image-panel">
             <label for="imagePrompt">どんな画像を作りますか？</label>
             <textarea id="imagePrompt" rows="4" maxlength="1800" placeholder="例：雨上がりの近未来都市。ネオンの反射、映画のような構図、精密なデジタルアート…"></textarea>
@@ -79,12 +79,12 @@
         <div class="tool-page settings-page">
           <div class="page-heading"><p class="eyebrow">PREFERENCES</p><h1>ワークスペース<em>設定</em></h1><p>AI接続と自分用の動作を設定します。</p></div>
           <div class="settings-card">
-            <h2>AIサーバー接続</h2>
-            <p>Cloudflare WorkerのURLと、Workerに設定した個人用アクセスキーを入力してください。</p>
-            <label for="apiUrl">Worker URL</label>
-            <input id="apiUrl" type="url" placeholder="https://your-worker.your-subdomain.workers.dev">
+            <h2>自作AIエンジン接続</h2>
+            <p>自分のPCで起動したPythonサーバーのURLと、ローカル接続キーを入力してください。</p>
+            <label for="apiUrl">ローカルAPI URL</label>
+            <input id="apiUrl" type="url" placeholder="http://127.0.0.1:8000">
             <label for="accessKey">個人用アクセスキー</label>
-            <input id="accessKey" type="password" autocomplete="off" placeholder="Cloudflare Worker secret">
+            <input id="accessKey" type="password" autocomplete="off" placeholder=".envに設定したKARAAGE_LOCAL_KEY">
             <div class="settings-actions"><button class="primary-button" id="saveSettingsBtn">設定を保存</button><span id="settingsStatus" role="status"></span></div>
           </div>
           <div class="settings-card">
