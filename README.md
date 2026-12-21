@@ -78,6 +78,18 @@ Open the frontend through a local static server (for example, `python -m http.se
 - [Hugging Face: Training a causal language model from scratch](https://huggingface.co/docs/course/chapter7/6)
 - [PyTorch](https://pytorch.org/)
 
+## Image-generation prototype (current focus)
+
+The repository now includes a small DDPM denoiser implemented from random initialization in `image_model/`. It is an educational 32×32 image-generation experiment, not a text-to-image system and not comparable to modern image generators.
+
+### Train from an iPad in Google Colab
+
+[Open the Karaage AI image-training notebook](https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Image_Training.ipynb).
+
+The notebook automatically downloads CIFAR-10 through torchvision, trains a small U-Net denoiser from random weights, samples 32×32 images, and saves a checkpoint and preview to Google Drive. No manual TXT or image upload is required.
+
+The Colab notebook currently contains a self-contained reference implementation. The reusable Python implementation is in `image_model/`. The web UI remains a front-end shell; it does not yet run inference or accept text prompts. Free Colab GPU availability and runtime duration are not guaranteed.
+
 ## iPad-only browser workflow
 
 You can edit the source in Safari and train the first model in Google Colab without installing Python on the iPad.
