@@ -38,15 +38,28 @@ function saveSettings() {
 }
 async function testConnection() {
   if (!apiUrl()) { setStatus("API URLを入力してください"); return; }
-  setStatus("接続中…");
+  setStatus("接続中…（Renderの起動待ちを含みます）");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 90000);
   try {
-    const response = await fetch(apiUrl() + "/health", {cache:"no-store"});
+    const response = await fetch(apiUrl() + "/health", {
+      cache: "no-store",
+      signal: controller.signal
+    });
     if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
     if (!data.image_model_loaded) throw new Error("APIは応答しましたが、画像モデルが読み込まれていません");
     setStatus("接続・モデル読込OK (" + data.image_device + ")", true);
   } catch (error) {
-    setStatus(error.message || "接続できません");
+    if (error.name === "AbortError") {
+      setStatus("接続タイムアウト。Renderの起動状態とAPI URLを確認してください");
+    } else if (error instanceof TypeError) {
+      setStatus("通信失敗。API URLまたはCORS設定を確認してください");
+    } else {
+      setStatus(error.message || "接続できません");
+    }
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 $("#saveApiBtn")?.addEventListener("click", () => { if (saveSettings()) toast("接続設定を保存しました"); });
