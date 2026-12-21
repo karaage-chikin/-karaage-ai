@@ -1,0 +1,23 @@
+name: Validate Karaage AI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile Python sources
+        run: python -m compileall -q ai_core image_model
+      - name: Validate notebook JSON
+        run: python -c "import json; json.load(open('notebooks/Karaage_AI_Image_Training.ipynb', encoding='utf-8'))"
+      - name: Check frontend JavaScript
+        run: node --check app.js
