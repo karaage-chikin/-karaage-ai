@@ -72,7 +72,7 @@ def main():
     args = parser.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     batch = args.batch_size or (128 if device == "cuda" else 16)
-    transform = transforms.Compose([transforms.ToTensor(), transforms.Normalize((0.5,)*3, (0.5,)*3)])
+    transform = transforms.Compose([transforms.ToTensor(), transforms.ToTensor()])
     data = datasets.CIFAR10("data", train=True, download=True, transform=transform)
     model = TinyDenoiser().to(device)
     optimizer_state = None
