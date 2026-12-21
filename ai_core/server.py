@@ -69,6 +69,8 @@ def startup():
         IMAGE_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
         saved = torch.load(image_checkpoint, map_location=IMAGE_DEVICE, weights_only=False)
         IMAGE_MODEL = TinyDenoiser().to(IMAGE_DEVICE)
+        if IMAGE_DEVICE == "cuda":
+            IMAGE_MODEL = IMAGE_MODEL.to(memory_format=torch.channels_last)
         IMAGE_MODEL.load_state_dict(saved["model"])
         IMAGE_MODEL.eval()
         IMAGE_STEPS = int(saved.get("diffusion_steps", 200))
