@@ -4,4 +4,6 @@ __pycache__/
 venv/
 .env
 ai_core/checkpoints/
+image_model/checkpoints/
+data/
 .DS_Store
