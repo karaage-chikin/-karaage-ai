@@ -11,7 +11,7 @@ function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 function makeId() { return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
 function currentChat() { return chats.find(chat => chat.id === currentChatId); }
 function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); }
-function apiReady() { if (!settings.apiUrl || !settings.accessKey) { toast("設定からWorker URLとアクセスキーを登録してください"); showView("settings"); return false; } return true; }
+function apiReady() { if (!settings.apiUrl || !settings.accessKey) { toast("設定からローカルAPI URLと接続キーを登録してください"); showView("settings"); return false; } return true; }
 function headers() { return { "Content-Type": "application/json", "Authorization": "Bearer " + settings.accessKey }; }
 
 function showView(name) {
@@ -96,7 +96,9 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
 
 $("#imagePrompt").addEventListener("input", () => { $("#promptCount").textContent = $("#imagePrompt").value.length + " / 1800"; });
 $("#imageForm").addEventListener("submit", async event => {
-  event.preventDefault(); const prompt = $("#imagePrompt").value.trim(); if (!prompt) { toast("画像の説明を入力してください"); return; } if (!apiReady()) return;
+  event.preventDefault(); const prompt = $("#imagePrompt").value.trim(); if (!prompt) { toast("画像の説明を入力してください"); return; }
+  $("#imageResult").textContent = "独自の画像生成モデルはまだ開発中です。まず文章生成モデルを完成させます。";
+  return;
   const button = $("#generateBtn"); button.disabled = true; button.textContent = "生成中…";
   $("#imageResult").classList.remove("has-image"); $("#imageResult").innerHTML = '<div class="empty-art"><div class="empty-art-icon">✳</div><strong>画像を生成しています</strong><span>数十秒かかる場合があります。</span></div>';
   try {
@@ -113,7 +115,7 @@ $("#imageForm").addEventListener("submit", async event => {
 function fillSettings() { $("#apiUrl").value = settings.apiUrl || ""; $("#accessKey").value = settings.accessKey || ""; $("#systemPrompt").value = settings.systemPrompt || defaults.systemPrompt; }
 $("#saveSettingsBtn").addEventListener("click", () => {
   const apiUrl = $("#apiUrl").value.trim().replace(/\/$/, ""); const accessKey = $("#accessKey").value.trim();
-  if (apiUrl && !/^https:\/\//i.test(apiUrl)) { toast("Worker URLはhttps://から入力してください"); return; }
+  if (apiUrl && !/^https?:\/\//i.test(apiUrl)) { toast("API URLを正しく入力してください"); return; }
   settings = { ...settings, apiUrl, accessKey }; save(STORAGE.settings, settings); $("#settingsStatus").textContent = "保存しました"; toast("接続設定を保存しました");
 });
 $("#savePromptBtn").addEventListener("click", () => { settings.systemPrompt = $("#systemPrompt").value.trim() || defaults.systemPrompt; save(STORAGE.settings, settings); toast("AIの基本指示を保存しました"); });
