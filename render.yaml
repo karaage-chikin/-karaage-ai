@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: karaage-ai-engine
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: KARAAGE_LOCAL_KEY
+        generateValue: true
+      - key: KARAAGE_ALLOWED_ORIGIN
+        value: https://karaage-chikin.github.io
+      - key: KARAAGE_CHECKPOINT_URL
+        sync: false
