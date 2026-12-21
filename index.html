@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b12">
-  <meta name="description" content="A private AI workspace for chat and image creation.">
-  <title>Karaage AI — Private AI Workspace</title>
+  <meta name="description" content="Karaage AI オリジナル画像生成AI開発スタジオ">
+  <title>Karaage AI — Image Studio</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -13,92 +13,71 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <div class="brand-mark">K</div>
-        <div><strong>Karaage AI</strong><span>PRIVATE WORKSPACE</span></div>
+        <div><strong>Karaage AI</strong><span>IMAGE STUDIO</span></div>
       </div>
-      <button class="new-chat" id="newChatBtn"><span>＋</span> 新しいチャット</button>
       <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" data-view="chat"><span class="nav-icon">◌</span> AIチャット</button>
-      <button class="nav-item" data-view="image"><span class="nav-icon">▧</span> 画像生成</button>
-      <div class="side-label history-heading">RECENT</div>
-      <div id="historyList" class="history-list"></div>
+      <button class="nav-item active" data-view="image"><span class="nav-icon">▧</span> 画像生成</button>
+      <button class="nav-item" data-view="training"><span class="nav-icon">⚙</span> モデル開発</button>
       <div class="sidebar-bottom">
-        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> 設定</button>
-        <div class="private-note"><span class="status-dot"></span><span>個人用ワークスペース</span></div>
+        <div class="private-note"><span class="status-dot"></span><span>個人用AIプロジェクト</span></div>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <button class="icon-button mobile-menu" id="menuBtn" aria-label="メニュー">☰</button>
-        <div class="topbar-title" id="topbarTitle">AIチャット</div>
-        <div class="topbar-right"><span class="model-pill"><i></i> PERSONAL AI</span></div>
+        <div class="topbar-title" id="topbarTitle">画像生成</div>
+        <div class="topbar-right"><span class="model-pill"><i></i> IMAGE AI</span></div>
       </header>
 
-      <section class="view active" id="chatView">
-        <div class="chat-scroll" id="chatScroll">
-          <div class="welcome" id="welcome">
-            <div class="welcome-orb"><span>✳</span></div>
-            <p class="eyebrow">YOUR PERSONAL AI</p>
-            <h1>何を一緒に<br><em>作ろうか？</em></h1>
-            <p class="welcome-copy">アイデアの整理から、調査、文章、プログラミングまで。ここから始めよう。</p>
-            <div class="suggestions">
-              <button class="suggestion" data-prompt="オリジナルAIの機能を一緒に考えて">✦ <span>AIの機能を考える</span></button>
-              <button class="suggestion" data-prompt="JavaScriptのコードを初心者向けに説明して">⌘ <span>コードを理解する</span></button>
-              <button class="suggestion" data-prompt="新しいWebサービスのアイデアを5つ考えて">↗ <span>アイデアを広げる</span></button>
-            </div>
-          </div>
-          <div class="messages" id="messages"></div>
-        </div>
-        <div class="composer-wrap">
-          <form class="composer" id="chatForm">
-            <textarea id="chatInput" rows="1" placeholder="メッセージを入力…" aria-label="メッセージ"></textarea>
-            <div class="composer-bottom">
-              <span class="composer-hint">Enterで送信 · Shift + Enterで改行</span>
-              <button class="send-button" id="sendBtn" type="submit" aria-label="送信">↑</button>
-            </div>
-          </form>
-          <p class="disclaimer">AIの回答は間違っている場合があります。大切な情報は確認してください。</p>
-        </div>
-      </section>
-
-      <section class="view" id="imageView">
+      <section class="view active" id="imageView">
         <div class="tool-page">
-          <div class="page-heading"><p class="eyebrow">CREATIVE STUDIO</p><h1>画像を、<em>創造する。</em></h1><p>独自の画像生成モデルは、文章モデルの次の開発段階で一から実装します。</p></div>
+          <div class="page-heading">
+            <p class="eyebrow">KARAAGE CREATIVE STUDIO</p>
+            <h1>想像を、<em>画像に。</em></h1>
+            <p>オリジナル画像生成AIを開発するための専用ワークスペース。</p>
+          </div>
           <form id="imageForm" class="image-panel">
-            <label for="imagePrompt">どんな画像を作りますか？</label>
-            <textarea id="imagePrompt" rows="4" maxlength="1800" placeholder="例：雨上がりの近未来都市。ネオンの反射、映画のような構図、精密なデジタルアート…"></textarea>
-            <div class="image-form-bottom"><span id="promptCount">0 / 1800</span><button class="primary-button" type="submit" id="generateBtn">✦ 画像を生成</button></div>
+            <label for="imagePrompt">生成したい画像の説明</label>
+            <textarea id="imagePrompt" rows="4" maxlength="1800" placeholder="例：夕暮れの海辺に立つ小さなロボット、柔らかな光、細密なデジタルイラスト…" disabled></textarea>
+            <div class="image-form-bottom">
+              <span id="promptCount">0 / 1800</span>
+              <button class="primary-button" type="submit" id="generateBtn" disabled>✦ 画像生成モデル準備中</button>
+            </div>
           </form>
           <div class="image-result" id="imageResult">
-            <div class="empty-art"><div class="empty-art-icon">▧</div><strong>ここに生成画像が表示されます</strong><span>プロンプトを入力して生成を始めましょう。</span></div>
+            <div class="empty-art">
+              <div class="empty-art-icon">▧</div>
+              <strong>画像生成モデルはまだ未実装です</strong>
+              <span>現在は、モデルの設計・学習環境を準備する段階です。</span>
+            </div>
           </div>
+          <p class="privacy-note">この画面は画像生成AIの開発用UIです。現時点では画像生成APIや学習済み画像モデルには接続していません。</p>
         </div>
       </section>
 
-      <section class="view" id="settingsView">
+      <section class="view" id="trainingView">
         <div class="tool-page settings-page">
-          <div class="page-heading"><p class="eyebrow">PREFERENCES</p><h1>ワークスペース<em>設定</em></h1><p>AI接続と自分用の動作を設定します。</p></div>
-          <div class="settings-card">
-            <h2>自作AIエンジン接続</h2>
-            <p>自分のPCで起動したPythonサーバーのURLと、ローカル接続キーを入力してください。</p>
-            <label for="apiUrl">ローカルAPI URL</label>
-            <input id="apiUrl" type="url" placeholder="http://127.0.0.1:8000">
-            <label for="accessKey">個人用アクセスキー</label>
-            <input id="accessKey" type="password" autocomplete="off" placeholder=".envに設定したKARAAGE_LOCAL_KEY">
-            <div class="settings-actions"><button class="primary-button" id="saveSettingsBtn">設定を保存</button><span id="settingsStatus" role="status"></span></div>
+          <div class="page-heading">
+            <p class="eyebrow">MODEL DEVELOPMENT</p>
+            <h1>画像モデル<em>開発</em></h1>
+            <p>画像生成モデルの設計・学習を進めるための入口です。</p>
           </div>
           <div class="settings-card">
-            <h2>AIの応答スタイル</h2>
-            <label for="systemPrompt">基本指示</label>
-            <textarea id="systemPrompt" rows="5" maxlength="3000">あなたはKaraage AI。日本語を中心に、正確で分かりやすく、親切に回答する個人用AIアシスタントです。必要なときは手順を整理し、不確かなことは不確かだと伝えてください。</textarea>
-            <div class="settings-actions"><button class="secondary-button" id="savePromptBtn">指示を保存</button></div>
+            <h2>開発状況</h2>
+            <p>画像生成モデル：未実装</p>
+            <p>学習データの自動取得：未実装</p>
+            <p>学習・チェックポイント保存：未実装</p>
           </div>
-          <div class="settings-card danger-card">
-            <h2>ローカルデータ</h2>
-            <p>このブラウザに保存された会話履歴を削除します。削除後は元に戻せません。</p>
-            <button class="danger-button" id="clearHistoryBtn">会話履歴を削除</button>
+          <div class="settings-card">
+            <h2>iPadから学習環境を開く</h2>
+            <p>Google Colabで学習ノートブックを開けます。現在のノートブックは文章モデル用で、画像モデルの学習にはまだ対応していません。</p>
+            <a class="primary-button" href="https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Training.ipynb" target="_blank" rel="noopener">文章モデル用ノートブックを開く</a>
           </div>
-          <p class="privacy-note">アクセスキーはこのブラウザのローカルストレージに保存されます。共有端末では保存しないでください。</p>
+          <div class="settings-card">
+            <h2>開発方針</h2>
+            <p>チャット機能はいったん保留し、画像生成モデルを中心に開発します。無料環境にはGPU・利用時間・メモリの制限があるため、完全無料・無制限の学習は保証できません。</p>
+          </div>
         </div>
       </section>
     </main>
