@@ -1,5 +1,8 @@
-"""Local-only HTTP API for the self-trained KaraageGPT model."""
+"""Local inference API for Karaage AI's original experimental models."""
+import base64
+import io
 import os
+import hmac
 from pathlib import Path
 
 import torch
@@ -7,21 +10,19 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.responses import StreamingResponse
+from PIL import Image
 
 from ai_core.chat import load_model
+from image_model.model import TinyDenoiser, sample
 
-app = FastAPI(title="Karaage AI Local Engine", docs_url=None, redoc_url=None)
-allowed = os.getenv("KARAAGE_ALLOWED_ORIGIN", "http://127.0.0.1:5500")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[allowed, "http://localhost:5500", "http://127.0.0.1:5500"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-MODEL = None
-TOKENIZER = None
-DEVICE = None
+app = FastAPI(title="Karaage AI Engine", docs_url=None, redoc_url=None)
+origins = [x.strip() for x in os.getenv("KARAAGE_ALLOWED_ORIGIN", "http://127.0.0.1:5500,http://localhost:5500,https://karaage-chikin.github.io").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+CHAT_MODEL = TOKENIZER = CHAT_DEVICE = None
+IMAGE_MODEL = None
+IMAGE_DEVICE = "cpu"
+IMAGE_STEPS = 200
 
 
 class Message(BaseModel):
@@ -34,38 +35,71 @@ class ChatRequest(BaseModel):
     systemPrompt: str = Field(default="", max_length=1000)
 
 
-@app.on_event("startup")
-def startup():
-    global MODEL, TOKENIZER, DEVICE
-    checkpoint = Path(__file__).resolve().parent / "checkpoints" / "karaage-gpt.pt"
-    if checkpoint.exists():
-        MODEL, TOKENIZER, DEVICE = load_model()
+class ImageRequest(BaseModel):
+    count: int = Field(default=1, ge=1, le=4)
+    steps: int = Field(default=40, ge=10, le=100)
 
 
 def verify_key(authorization: str | None):
     expected = os.getenv("KARAAGE_LOCAL_KEY", "")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not expected or not supplied or not __import__("hmac").compare_digest(expected, supplied):
-        raise HTTPException(status_code=401, detail="ローカル接続キーが正しくありません")
+    if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+        raise HTTPException(status_code=401, detail="接続キーが正しくありません")
+
+
+@app.on_event("startup")
+def startup():
+    global CHAT_MODEL, TOKENIZER, CHAT_DEVICE, IMAGE_MODEL, IMAGE_DEVICE, IMAGE_STEPS
+    chat_checkpoint = Path(__file__).resolve().parent / "checkpoints" / "karaage-gpt.pt"
+    if chat_checkpoint.exists():
+        CHAT_MODEL, TOKENIZER, CHAT_DEVICE = load_model()
+    image_checkpoint = Path(__file__).resolve().parents[1] / "image_model" / "checkpoints" / "karaage-ddpm.pt"
+    if image_checkpoint.exists():
+        IMAGE_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+        saved = torch.load(image_checkpoint, map_location=IMAGE_DEVICE, weights_only=False)
+        IMAGE_MODEL = TinyDenoiser().to(IMAGE_DEVICE)
+        IMAGE_MODEL.load_state_dict(saved["model"])
+        IMAGE_MODEL.eval()
+        IMAGE_STEPS = int(saved.get("diffusion_steps", 200))
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": MODEL is not None, "engine": "KaraageGPT-from-scratch"}
+    return {"status": "ok", "image_model_loaded": IMAGE_MODEL is not None,
+            "image_model": "Karaage TinyDenoiser / unconditional DDIM",
+            "image_device": IMAGE_DEVICE, "chat_model_loaded": CHAT_MODEL is not None}
+
+
+@app.post("/api/image")
+def generate_image(payload: ImageRequest, authorization: str | None = Header(default=None)):
+    verify_key(authorization)
+    if IMAGE_MODEL is None:
+        raise HTTPException(status_code=503, detail="画像モデル未学習です。先に image_model.train を実行してください。")
+    try:
+        images = sample(IMAGE_MODEL, count=payload.count, steps=payload.steps,
+                        diffusion_steps=IMAGE_STEPS, device=IMAGE_DEVICE)
+        output = []
+        for tensor in images:
+            buffer = io.BytesIO()
+            Image.fromarray((tensor.permute(1, 2, 0).numpy() * 255).round().astype("uint8")).save(buffer, format="PNG", optimize=False)
+            output.append(base64.b64encode(buffer.getvalue()).decode("ascii"))
+        return {"images": output, "width": 32, "height": 32, "steps": payload.steps,
+                "kind": "unconditional", "note": "プロンプト非対応の実験モデルです"}
+    except torch.cuda.OutOfMemoryError:
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        raise HTTPException(status_code=503, detail="GPUメモリ不足です。生成枚数を1枚にして再試行してください。")
 
 
 @app.post("/api/chat")
 def chat(payload: ChatRequest, authorization: str | None = Header(default=None)):
     verify_key(authorization)
-    if MODEL is None:
-        raise HTTPException(status_code=503, detail="モデル未学習です。先に python -m ai_core.train を実行してください。")
+    if CHAT_MODEL is None:
+        raise HTTPException(status_code=503, detail="文章モデル未学習です。")
     if any(message.role not in {"user", "assistant"} for message in payload.messages):
         raise HTTPException(status_code=400, detail="Invalid role")
     if payload.messages[-1].role != "user":
         raise HTTPException(status_code=400, detail="最後のメッセージはuserにしてください")
-
-    # This first tiny model is trained on plain text. Role markers provide a simple
-    # dialogue format; they do not provide instruction-following ability by themselves.
     transcript = ""
     if payload.systemPrompt:
         transcript += "システム: " + payload.systemPrompt + "\n"
@@ -75,21 +109,16 @@ def chat(payload: ChatRequest, authorization: str | None = Header(default=None))
     token_ids = TOKENIZER.encode(transcript)
     if not token_ids:
         raise HTTPException(status_code=400, detail="入力をトークン化できません")
-
     def stream():
-        prompt = torch.tensor([token_ids], dtype=torch.long, device=DEVICE)
-        with torch.no_grad():
-            output = MODEL.generate(prompt, max_new_tokens=100, temperature=0.85, top_k=25)
+        import json
+        prompt = torch.tensor([token_ids], dtype=torch.long, device=CHAT_DEVICE)
+        with torch.inference_mode():
+            output = CHAT_MODEL.generate(prompt, max_new_tokens=100, temperature=0.85, top_k=25)
         generated = TOKENIZER.decode(output[0].tolist()[len(token_ids):])
-        # Stop if the model begins writing the next dialogue turn.
         for marker in ("\nユーザー:", "\nKaraage AI:"):
             if marker in generated:
                 generated = generated.split(marker, 1)[0]
-        import json
-        # The frontend consumes newline-delimited server-sent events.
         for start in range(0, len(generated), 4):
-            chunk = generated[start:start + 4]
-            yield "data: " + json.dumps({"response": chunk}, ensure_ascii=False) + "\n\n"
+            yield "data: " + json.dumps({"response": generated[start:start + 4]}, ensure_ascii=False) + "\n\n"
         yield "data: [DONE]\n\n"
-
     return StreamingResponse(stream(), media_type="text/event-stream")
