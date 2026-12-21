@@ -88,7 +88,7 @@ async function sendMessage(text) {
     answerNode.textContent = "エラー: " + error.message;
   } finally { setBusy(false); $("#chatInput").focus(); }
 }
-async function readError(response) { try { const data = await response.json(); return data.error || data.message || ("HTTP " + response.status); } catch { return "HTTP " + response.status; } }
+async function readError(response) { try { const data = await response.json(); return data.error || data.message || data.detail || ("HTTP " + response.status); } catch { return "HTTP " + response.status; } }
 $("#chatForm").addEventListener("submit", event => { event.preventDefault(); const input = $("#chatInput"); const text = input.value; input.value = ""; input.style.height = "auto"; sendMessage(text); });
 $("#chatInput").addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("#chatForm").requestSubmit(); } });
 $("#chatInput").addEventListener("input", event => { event.target.style.height = "auto"; event.target.style.height = Math.min(event.target.scrollHeight, 180) + "px"; });
@@ -99,17 +99,7 @@ $("#imageForm").addEventListener("submit", async event => {
   event.preventDefault(); const prompt = $("#imagePrompt").value.trim(); if (!prompt) { toast("画像の説明を入力してください"); return; }
   $("#imageResult").textContent = "独自の画像生成モデルはまだ開発中です。まず文章生成モデルを完成させます。";
   return;
-  const button = $("#generateBtn"); button.disabled = true; button.textContent = "生成中…";
-  $("#imageResult").classList.remove("has-image"); $("#imageResult").innerHTML = '<div class="empty-art"><div class="empty-art-icon">✳</div><strong>画像を生成しています</strong><span>数十秒かかる場合があります。</span></div>';
-  try {
-    const response = await fetch(settings.apiUrl.replace(/\/$/, "") + "/api/image", { method:"POST", headers:headers(), body:JSON.stringify({ prompt }) });
-    if (!response.ok) throw new Error(await readError(response));
-    const data = await response.json(); if (!data.image) throw new Error("画像データがありません");
-    const result = $("#imageResult"); result.replaceChildren(); result.classList.add("has-image");
-    const image = document.createElement("img"); image.className = "generated-image"; image.alt = prompt; image.src = "data:image/jpeg;base64," + data.image; result.append(image);
-    const link = document.createElement("a"); link.className = "download-link"; link.href = image.src; link.download = "karaage-ai-" + Date.now() + ".jpg"; link.textContent = "↓ 画像をダウンロード"; result.append(link);
-  } catch (error) { $("#imageResult").textContent = "生成エラー: " + error.message; }
-  finally { button.disabled = false; button.textContent = "✦ 画像を生成"; }
+
 });
 
 function fillSettings() { $("#apiUrl").value = settings.apiUrl || ""; $("#accessKey").value = settings.accessKey || ""; $("#systemPrompt").value = settings.systemPrompt || defaults.systemPrompt; }
