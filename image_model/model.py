@@ -1,18 +1,18 @@
-"""Small DDPM denoiser for 32x32 educational image-generation experiments."""
+"""Small DDPM denoiser and accelerated DDIM sampler (trained from random initialization)."""
 import math
 import torch
 from torch import nn
 import torch.nn.functional as F
 
+
 def timestep_embedding(t, dim):
     half = dim // 2
     scale = math.log(10000) / max(half - 1, 1)
-    emb = torch.exp(torch.arange(half, device=t.device) * -scale)
-    emb = t.float()[:, None] * emb[None, :]
-    emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=1)
-    if dim % 2:
-        emb = F.pad(emb, (0, 1))
-    return emb
+    freq = torch.exp(torch.arange(half, device=t.device) * -scale)
+    phase = t.float()[:, None] * freq[None, :]
+    emb = torch.cat([phase.sin(), phase.cos()], dim=1)
+    return F.pad(emb, (0, dim - emb.shape[1])) if emb.shape[1] < dim else emb
+
 
 class ResBlock(nn.Module):
     def __init__(self, channels, time_dim):
@@ -22,11 +22,13 @@ class ResBlock(nn.Module):
         self.time = nn.Linear(time_dim, channels)
         self.norm2 = nn.GroupNorm(8, channels)
         self.conv2 = nn.Conv2d(channels, channels, 3, padding=1)
+
     def forward(self, x, temb):
         h = self.conv1(F.silu(self.norm1(x)))
         h = h + self.time(F.silu(temb))[:, :, None, None]
         h = self.conv2(F.silu(self.norm2(h)))
         return x + h * 0.5
+
 
 class TinyDenoiser(nn.Module):
     def __init__(self, channels=64, time_dim=128):
@@ -41,6 +43,7 @@ class TinyDenoiser(nn.Module):
         self.block2 = ResBlock(channels, time_dim)
         self.out_norm = nn.GroupNorm(8, channels)
         self.out = nn.Conv2d(channels, 3, 3, padding=1)
+
     def forward(self, x, t):
         temb = self.time_mlp(timestep_embedding(t, self.time_dim))
         h = self.in_conv(x)
@@ -51,21 +54,30 @@ class TinyDenoiser(nn.Module):
         h = self.block2(h, temb)
         return self.out(F.silu(self.out_norm(h)))
 
+
 def make_schedule(steps, device):
     betas = torch.linspace(1e-4, 0.02, steps, device=device)
     alphas = 1.0 - betas
     return betas, alphas, torch.cumprod(alphas, dim=0)
 
-@torch.no_grad()
-def sample(model, count=16, steps=200, device="cuda"):
+
+@torch.inference_mode()
+def sample(model, count=1, steps=40, diffusion_steps=200, device=None):
+    """Generate unconditional 32x32 samples with accelerated deterministic DDIM."""
+    device = device or next(model.parameters()).device
     model.eval()
-    betas, alphas, abar = make_schedule(steps, device)
+    _, _, abar = make_schedule(diffusion_steps, device)
+    times = torch.linspace(diffusion_steps - 1, 0, min(steps, diffusion_steps), device=device).long()
+    times = torch.unique_consecutive(times)
     x = torch.randn(count, 3, 32, 32, device=device)
-    for i in reversed(range(steps)):
-        t = torch.full((count,), i, device=device, dtype=torch.long)
-        pred = model(x, t)
-        alpha, beta, at = alphas[i], betas[i], abar[i]
-        x = (x - beta / torch.sqrt(1 - at) * pred) / torch.sqrt(alpha)
-        if i:
-            x = x + torch.sqrt(beta) * torch.randn_like(x)
+    for index, time_index in enumerate(times):
+        t = torch.full((count,), int(time_index), device=device, dtype=torch.long)
+        eps = model(x, t)
+        a_t = abar[time_index]
+        x0 = (x - (1 - a_t).sqrt() * eps) / a_t.sqrt()
+        if index == len(times) - 1:
+            x = x0
+        else:
+            a_prev = abar[times[index + 1]]
+            x = a_prev.sqrt() * x0 + (1 - a_prev).sqrt() * eps
     return ((x.clamp(-1, 1) + 1) / 2).cpu()
