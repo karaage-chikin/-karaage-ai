@@ -70,9 +70,14 @@ def sample(model, count=1, steps=40, diffusion_steps=200, device=None):
     times = torch.linspace(diffusion_steps - 1, 0, min(steps, diffusion_steps), device=device).long()
     times = torch.unique_consecutive(times)
     x = torch.randn(count, 3, 32, 32, device=device)
+    use_cuda = torch.device(device).type == "cuda"
+    if use_cuda:
+        x = x.contiguous(memory_format=torch.channels_last)
+        model.to(memory_format=torch.channels_last)
     for index, time_index in enumerate(times):
         t = torch.full((count,), int(time_index), device=device, dtype=torch.long)
-        eps = model(x, t)
+        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_cuda):
+            eps = model(x, t).float()
         a_t = abar[time_index]
         x0 = (x - (1 - a_t).sqrt() * eps) / a_t.sqrt()
         if index == len(times) - 1:
