@@ -77,3 +77,32 @@ Open the frontend through a local static server (for example, `python -m http.se
 
 - [Hugging Face: Training a causal language model from scratch](https://huggingface.co/docs/course/chapter7/6)
 - [PyTorch](https://pytorch.org/)
+
+## iPad-only browser workflow
+
+You can edit the source in Safari and train the first model in Google Colab without installing Python on the iPad.
+
+### Edit code in Safari
+
+Open [github.dev for this repository](https://github.dev/karaage-chikin/-karaage-ai). This is the free browser editor. Edit files and use the Source Control view to commit changes. It does not run Python or provide a terminal.
+
+### Train in Google Colab
+
+[Open the Karaage AI training notebook in Colab](https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Training.ipynb).
+
+Run the notebook cells from top to bottom:
+1. Load the GitHub source.
+2. Install the Python dependencies in the temporary Colab runtime.
+3. Upload your own UTF-8 `.txt` training files from the iPad Files picker.
+4. Train the randomly initialized model.
+5. Mount Google Drive and save the checkpoint.
+6. Test text generation in the notebook.
+
+The first run can use a repeated sample only to verify that the training code works. It is not meaningful training data. For useful learning, add a large, high-quality corpus you wrote or are licensed to use.
+
+### Important limits
+
+- Safari is supported by Colab, but free compute is not guaranteed and GPU quotas vary.
+- Colab runtimes are temporary. Save checkpoints to Drive.
+- The notebook is for interactive training and testing. Do not turn a free Colab runtime into a permanent public web server; Colab's policy and runtime limits do not support that use.
+- A live public AI website needs a separately hosted inference computer. GitHub Pages alone cannot run the Python model.
