@@ -1,6 +1,6 @@
 # Karaage AI
 
-A personal AI project whose language model is implemented and trained from random initialization in this repository.
+A personal AI project focused on developing an original image-generation model. The chat interface is currently paused; image generation is the primary product direction.
 
 **The first language model does not load pretrained weights or call a third-party text-generation API.** It implements a small decoder-only Transformer, a corpus-built character tokenizer, a training loop, checkpoint saving, and local inference using PyTorch for tensor operations and automatic differentiation.
 
@@ -62,7 +62,7 @@ Open the frontend through a local static server (for example, `python -m http.se
 - This is a character-level prototype, not a capable conversational AI yet.
 - The starter corpus is too small for useful conversation; model quality depends heavily on the quality and quantity of training data.
 - The browser UI and Python API need end-to-end testing on your computer.
-- Image generation is a separate and much larger model-development milestone. It is not implemented yet.
+- Image generation is the primary goal, but the image model and generation backend are not implemented yet.
 - The model runs only while your computer and local server are running. A GitHub Pages site alone cannot run a neural network backend.
 
 ## Roadmap
@@ -70,7 +70,7 @@ Open the frontend through a local static server (for example, `python -m http.se
 1. Test the small text model and improve the data pipeline.
 2. Improve tokenization, model architecture, evaluation, and dialogue training.
 3. Add local conversation memory and retrieval over user-approved documents.
-4. Develop a separate image-generation model from random initialization.
+4. Develop an image-generation model from random initialization (primary milestone; not implemented yet).
 5. Consider private remote hosting only after the hardware and ongoing costs are understood.
 
 ## Learning references
