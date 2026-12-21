@@ -90,6 +90,34 @@ The notebook automatically downloads CIFAR-10 through torchvision, trains a smal
 
 The Colab notebook currently contains a self-contained reference implementation. The reusable Python implementation is in `image_model/`. The web UI remains a front-end shell; it does not yet run inference or accept text prompts. Free Colab GPU availability and runtime duration are not guaranteed.
 
+## Image model engine and website connection
+
+The image model is a small **unconditional** 32×32 DDPM experiment. It does not interpret text prompts. It is trained from random initialization on CIFAR-10; do not expect modern text-to-image quality.
+
+### Train the compatible checkpoint in Colab
+
+Open [Karaage AI image training](https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Image_Training.ipynb), run all cells, and download `karaage-ddpm.pt`. The notebook and API use the same `image_model.TinyDenoiser` architecture and checkpoint format.
+
+### Run the inference API
+
+On a computer or hosted Python service, place the trained file at `image_model/checkpoints/karaage-ddpm.pt`, then set a private `KARAAGE_LOCAL_KEY` and run:
+
+```bash
+python -m pip install -r requirements.txt
+uvicorn ai_core.server:app --host 0.0.0.0 --port 8000
+```
+
+For local use, set `KARAAGE_ALLOWED_ORIGIN=http://127.0.0.1:5500`. The API exposes `GET /health` and protected `POST /api/image`. Requests accept `count` (1–4) and DDIM `steps` (10–100). Do not expose the API without a strong private key and HTTPS.
+
+### Hosted API
+
+A Dockerfile and Render Blueprint (`render.yaml`) are included. Deploy the repository as a Render Blueprint, then set:
+- `KARAAGE_LOCAL_KEY`: a long random secret (Render can generate it).
+- `KARAAGE_ALLOWED_ORIGIN`: `https://karaage-chikin.github.io`.
+- `KARAAGE_CHECKPOINT_URL`: a direct HTTPS download URL for your trained `karaage-ddpm.pt` file (for example, a public file release you control).
+
+The hosted service downloads the checkpoint on startup. The free CPU service can sleep when idle and will be slower than a GPU; free hosting availability and limits can change. The GitHub Pages site itself cannot run PyTorch. After deployment, copy the service URL and generated secret into the site's **モデル開発 → 画像生成エンジン接続** settings.
+
 ## iPad-only browser workflow
 
 You can edit the source in Safari and train the first model in Google Colab without installing Python on the iPad.
