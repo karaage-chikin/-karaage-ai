@@ -86,7 +86,7 @@ The repository now includes a small DDPM denoiser implemented from random initia
 
 [Open the Karaage AI image-training notebook](https://colab.research.google.com/github/karaage-chikin/-karaage-ai/blob/main/notebooks/Karaage_AI_Image_Training.ipynb).
 
-The notebook automatically downloads CIFAR-10 through torchvision, trains a small U-Net denoiser from random weights, samples 32×32 images, and saves a checkpoint and preview to Google Drive. No manual TXT or image upload is required.
+The notebook automatically downloads CIFAR-10 through torchvision, trains a small U-Net denoiser from random weights, and saves a checkpoint and preview to Google Drive. The training path enables CUDA mixed precision, TF32, channels-last memory format, pinned-memory loading, and persistent data workers when a CUDA GPU is available. Image sampling uses a reduced-step DDIM path (default 50 steps rather than all 200 diffusion steps) to reduce generation latency; fewer steps can reduce image quality. No manual TXT or image upload is required.
 
 The Colab notebook currently contains a self-contained reference implementation. The reusable Python implementation is in `image_model/`. The web UI remains a front-end shell; it does not yet run inference or accept text prompts. Free Colab GPU availability and runtime duration are not guaranteed.
 
